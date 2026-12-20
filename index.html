@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ MINECRAFT // NEURAL QUIZ ⚡</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff00e5;
+            --neon-purple: #b537f2;
+            --neon-green: #39ff14;
+            --dark-bg: #050014;
+            --dark-panel: rgba(10, 5, 30, 0.7);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--dark-bg);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Анимированный фон */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 1;
+            pointer-events: none;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
+        }
+
+        /* Сканлайны */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 240, 255, 0.02) 3px,
+                rgba(0, 0, 0, 0) 4px
+            );
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Заголовок */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            position: relative;
+        }
+
+        .header::before,
+        .header::after {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--neon-cyan);
+        }
+
+        .header::before {
+            top: 0;
+            left: 0;
+            border-right: none;
+            border-bottom: none;
+            box-shadow: -3px -3px 10px var(--neon-cyan);
+        }
+
+        .header::after {
+            bottom: 0;
+            right: 0;
+            border-left: none;
+            border-top: none;
+            box-shadow: 3px 3px 10px var(--neon-pink);
+            border-color: var(--neon-pink);
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3em;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+            animation: glitch 3s infinite;
+            position: relative;
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% {
+                text-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+                transform: translate(0);
+            }
+            92% {
+                text-shadow: 2px 0 var(--neon-pink), -2px 0 var(--neon-cyan);
+                transform: translate(-2px, 1px);
+            }
+            94% {
+                text-shadow: -2px 0 var(--neon-pink), 2px 0 var(--neon-cyan);
+                transform: translate(2px, -1px);
+            }
+        }
+
+        .header .subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1em;
+            color: var(--neon-cyan);
+            letter-spacing: 6px;
+            margin-top: 15px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .header .status {
+            font-size: 0.9em;
+            color: var(--neon-green);
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+
+        .header .status::before {
+            content: '●';
+            margin-right: 8px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        /* Прогресс-бар */
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--neon-cyan);
+            margin-bottom: 30px;
+            position: relative;
+            display: none;
+            clip-path: polygon(15px 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shine 2s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+            z-index: 1;
+        }
+
+        /* Карточка вопроса */
+        .question-container {
+            display: none;
+            animation: slideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .question-container.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+                filter: blur(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        .question-card {
+            background: var(--dark-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 40px;
+            margin-bottom: 25px;
+            position: relative;
+            clip-path: polygon(
+                0 20px, 20px 0, calc(100% - 20px) 0, 100% 20px,
+                100% calc(100% - 20px), calc(100% - 20px) 100%,
+                20px 100%, 0 calc(100% - 20px)
+            );
+            box-shadow: 
+                0 0 30px rgba(0, 240, 255, 0.2),
+                inset 0 0 30px rgba(0, 240, 255, 0.05);
+        }
+
+        .question-card::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            bottom: -1px;
+            background: linear-gradient(45deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+            background-size: 400% 400%;
+            z-index: -1;
+            animation: borderGlow 4s ease infinite;
+            clip-path: polygon(
+                0 20px, 20px 0, calc(100% - 20px) 0, 100% 20px,
+                100% calc(100% - 20px), calc(100% - 20px) 100%,
+                20px 100%, 0 calc(100% - 20px)
+            );
+            opacity: 0.6;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .question-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9em;
+            color: var(--neon-pink);
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .question-number::before {
+            content: '';
+            width: 30px;
+            height: 2px;
+            background: var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        .question {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.4;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .question .emoji {
+            font-size: 1.3em;
+            margin-right: 10px;
+            filter: drop-shadow(0 0 10px var(--neon-cyan));
+        }
+
+        /* Ответы */
+        .answers {
+            display: grid;
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: rgba(10, 5, 30, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 20px 25px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.15em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+        }
+
+        .answer-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .answer-btn:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 240, 255, 0.1);
+            transform: translateX(10px);
+            box-shadow: 
+                0 0 20px rgba(0, 240, 255, 0.4),
+                inset 0 0 20px rgba(0, 240, 255, 0.1);
+        }
+
+        .answer-btn:hover::before {
+            left: 100%;
+        }
+
+        .answer-btn .answer-icon {
+            display: inline-block;
+            margin-right: 15px;
+            font-size: 1.3em;
+            filter: drop-shadow(0 0 5px var(--neon-cyan));
+        }
+
+        .answer-btn:hover .answer-icon {
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* Стартовый экран */
+        .start-container {
+            text-align: center;
+        }
+
+        .start-card {
+            background: var(--dark-panel);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 50px 40px;
+            position: relative;
+            clip-path: polygon(
+                0 30px, 30px 0, calc(100% - 30px) 0, 100% 30px,
+                100% calc(100% - 30px), calc(100% - 30px) 100%,
+                30px 100%, 0 calc(100% - 30px)
+            );
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.2);
+        }
+
+        .start-card p {
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+
+        .start-btn {
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            padding: 20px 60px;
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3em;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 30px;
+            letter-spacing: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            clip-path: polygon(15px 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+            text-transform: uppercase;
+        }
+
+        .start-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            transition: width 0.4s ease;
+            z-index: -1;
+        }
+
+        .start-btn:hover {
+            color: white;
+            box-shadow: 0 0 30px var(--neon-cyan);
+            text-shadow: 0 0 10px white;
+        }
+
+        .start-btn:hover::before {
+            width: 100%;
+        }
+
+        .start-btn:hover {
+            animation: none;
+        }
+
+        /* Результат */
+        .result-container {
+            display: none;
+            text-align: center;
+            animation: slideIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .result-container.active {
+            display: block;
+        }
+
+        .result-card {
+            background: var(--dark-panel);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--neon-pink);
+            padding: 50px 40px;
+            position: relative;
+            clip-path: polygon(
+                0 40px, 40px 0, calc(100% - 40px) 0, 100% 40px,
+                100% calc(100% - 40px), calc(100% - 40px) 100%,
+                40px 100%, 0 calc(100% - 40px)
+            );
+            box-shadow: 
+                0 0 50px rgba(255, 0, 229, 0.3),
+                inset 0 0 50px rgba(255, 0, 229, 0.05);
+        }
+
+        .result-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5em;
+            color: var(--neon-pink);
+            letter-spacing: 6px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px var(--neon-pink);
+        }
+
+        .result-character {
+            font-size: 6em;
+            margin: 20px 0;
+            filter: drop-shadow(0 0 30px var(--neon-cyan));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .result-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5em;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+        }
+
+        .result-description {
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 3px solid var(--neon-cyan);
+            border-right: 3px solid var(--neon-pink);
+            padding: 30px;
+            margin: 30px 0;
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #ddd;
+            text-align: left;
+        }
+
+        .restart-btn {
+            background: transparent;
+            border: 2px solid var(--neon-purple);
+            padding: 18px 50px;
+            color: var(--neon-purple);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            clip-path: polygon(15px 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+            text-transform: uppercase;
+        }
+
+        .restart-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink));
+            transition: width 0.4s ease;
+            z-index: -1;
+        }
+
+        .restart-btn:hover {
+            color: white;
+            box-shadow: 0 0 30px var(--neon-purple);
+        }
+
+        .restart-btn:hover::before {
+            width: 100%;
+        }
+
+        /* Декоративные элементы */
+        .corner-decor {
+            position: fixed;
+            width: 100px;
+            height: 100px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .corner-decor.top-left {
+            top: 20px;
+            left: 20px;
+            border-top: 2px solid var(--neon-cyan);
+            border-left: 2px solid var(--neon-cyan);
+            box-shadow: -3px -3px 15px var(--neon-cyan);
+        }
+
+        .corner-decor.top-right {
+            top: 20px;
+            right: 20px;
+            border-top: 2px solid var(--neon-pink);
+            border-right: 2px solid var(--neon-pink);
+            box-shadow: 3px -3px 15px var(--neon-pink);
+        }
+
+        .corner-decor.bottom-left {
+            bottom: 20px;
+            left: 20px;
+            border-bottom: 2px solid var(--neon-purple);
+            border-left: 2px solid var(--neon-purple);
+            box-shadow: -3px 3px 15px var(--neon-purple);
+        }
+
+        .corner-decor.bottom-right {
+            bottom: 20px;
+            right: 20px;
+            border-bottom: 2px solid var(--neon-green);
+            border-right: 2px solid var(--neon-green);
+            box-shadow: 3px 3px 15px var(--neon-green);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+                letter-spacing: 2px;
+            }
+            .header .subtitle {
+                font-size: 0.8em;
+                letter-spacing: 3px;
+            }
+            .question {
+                font-size: 1.1em;
+            }
+            .answer-btn {
+                font-size: 1em;
+                padding: 15px 20px;
+            }
+            .result-name {
+                font-size: 1.8em;
+            }
+            .result-character {
+                font-size: 4em;
+            }
+            .corner-decor {
+                width: 50px;
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    <div class="grid-overlay"></div>
+    <div class="scanlines"></div>
+
+    <div class="corner-decor top-left"></div>
+    <div class="corner-decor top-right"></div>
+    <div class="corner-decor bottom-left"></div>
+    <div class="corner-decor bottom-right"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>MINECRAFT</h1>
+            <div class="subtitle">⚡ NEURAL QUIZ SYSTEM ⚡</div>
+            <div class="status">SYSTEM ONLINE // READY TO SCAN</div>
+        </div>
+
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+            <div class="progress-text" id="progressText">01 / 10</div>
+        </div>
+
+        <!-- Стартовый экран -->
+        <div class="start-container" id="startScreen">
+            <div class="start-card">
+                <p>⚡ ДОБРО ПОЖАЛОВАТЬ В НЕЙРОННЫЙ КВИЗ ⚡</p>
+                <p>Система проанализирует 10 параметров вашей личности<br>и определит, какой персонаж вселенной Minecraft<br>соответствует вашему цифровому аватару.</p>
+                <p style="color: var(--neon-green); font-family: 'Orbitron', sans-serif; font-size: 0.9em; letter-spacing: 2px; margin-top: 20px;">
+                    [ ПРОТОКОЛ СКАНИРОВАНИЯ АКТИВИРОВАН ]
+                </p>
+                <button class="start-btn" onclick="startQuiz()">▶ ИНИЦИАЛИЗАЦИЯ</button>
+            </div>
+        </div>
+
+        <!-- Вопросы -->
+        <div class="question-container" id="question1">
+            <div class="question-card">
+                <div class="question-number">QUERY 01 // INITIALIZATION</div>
+                <div class="question"><span class="emoji">⚔️</span>Как ты обычно начинаешь новый мир?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(1, 'steve')"><span class="answer-icon">🪓</span>Сразу рублю деревья и строю дом</button>
+                <button class="answer-btn" onclick="selectAnswer(1, 'alex')"><span class="answer-icon">🗺️</span>Исследую окрестности и ищу приключения</button>
+                <button class="answer-btn" onclick="selectAnswer(1, 'villager')"><span class="answer-icon">🏘️</span>Ищу деревню и торгую с жителями</button>
+                <button class="answer-btn" onclick="selectAnswer(1, 'enderman')"><span class="answer-icon">🌌</span>Сразу ищу портал в Энд</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question2">
+            <div class="question-card">
+                <div class="question-number">QUERY 02 // FUEL SYSTEM</div>
+                <div class="question"><span class="emoji">🍖</span>Твоя любимая еда в игре?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(2, 'steve')"><span class="answer-icon">🥩</span>Стейк - классика выживания</button>
+                <button class="answer-btn" onclick="selectAnswer(2, 'alex')"><span class="answer-icon">🍎</span>Золотые яблоки - для приключений</button>
+                <button class="answer-btn" onclick="selectAnswer(2, 'zombie')"><span class="answer-icon">🥕</span>Морковь - просто и вкусно</button>
+                <button class="answer-btn" onclick="selectAnswer(2, 'skeleton')"><span class="answer-icon">🐟</span>Рыба - легкая и быстрая</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question3">
+            <div class="question-card">
+                <div class="question-number">QUERY 03 // ENVIRONMENT SCAN</div>
+                <div class="question"><span class="emoji">🏠</span>Какой биом тебе нравится больше всего?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(3, 'steve')"><span class="answer-icon">🌲</span>Обычный лес - надёжно и уютно</button>
+                <button class="answer-btn" onclick="selectAnswer(3, 'alex')"><span class="answer-icon">🏔️</span>Горы - вызов и красота</button>
+                <button class="answer-btn" onclick="selectAnswer(3, 'enderman')"><span class="answer-icon">🌌</span>Край - загадочный и опасный</button>
+                <button class="answer-btn" onclick="selectAnswer(3, 'villager')"><span class="answer-icon">🌾</span>Равнины - простор для торговли</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question4">
+            <div class="question-card">
+                <div class="question-number">QUERY 04 // THREAT RESPONSE</div>
+                <div class="question"><span class="emoji">👹</span>Как ты реагируешь на крипера?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(4, 'steve')"><span class="answer-icon">⚔️</span>Атакую первым и побеждаю</button>
+                <button class="answer-btn" onclick="selectAnswer(4, 'alex')"><span class="answer-icon">🏃</span>Убегаю и ищу обходной путь</button>
+                <button class="answer-btn" onclick="selectAnswer(4, 'creeper')"><span class="answer-icon">💥</span>Я сам крипер! БУМ!</button>
+                <button class="answer-btn" onclick="selectAnswer(4, 'skeleton')"><span class="answer-icon">🏹</span>Стреляю издалека</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question5">
+            <div class="question-card">
+                <div class="question-number">QUERY 05 // CRAFTING PROTOCOL</div>
+                <div class="question"><span class="emoji">🛠️</span>Что ты предпочитаешь крафтить?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(5, 'steve')"><span class="answer-icon">⚔️</span>Оружие и броню</button>
+                <button class="answer-btn" onclick="selectAnswer(5, 'alex')"><span class="answer-icon">🧭</span>Карты и компасы</button>
+                <button class="answer-btn" onclick="selectAnswer(5, 'villager')"><span class="answer-icon">💰</span>Изумруды и товары</button>
+                <button class="answer-btn" onclick="selectAnswer(5, 'wither')"><span class="answer-icon">💀</span>Звезду Незера для призыва Визера</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question6">
+            <div class="question-card">
+                <div class="question-number">QUERY 06 // NIGHT CYCLE</div>
+                <div class="question"><span class="emoji">🌙</span>Что ты делаешь ночью?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(6, 'steve')"><span class="answer-icon">🛏️</span>Сплю в кровати до утра</button>
+                <button class="answer-btn" onclick="selectAnswer(6, 'alex')"><span class="answer-icon">🔦</span>Исследую пещеры при свете факелов</button>
+                <button class="answer-btn" onclick="selectAnswer(6, 'zombie')"><span class="answer-icon">🧟</span>Бродю по поверхности</button>
+                <button class="answer-btn" onclick="selectAnswer(6, 'enderman')"><span class="answer-icon">🌌</span>Телепортируюсь в Энд</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question7">
+            <div class="question-card">
+                <div class="question-number">QUERY 07 // RESOURCE DETECTED</div>
+                <div class="question"><span class="emoji">💎</span>Нашёл алмазы! Твои действия?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(7, 'steve')"><span class="answer-icon">⛏️</span>Добываю все и делаю броню</button>
+                <button class="answer-btn" onclick="selectAnswer(7, 'villager')"><span class="answer-icon">💰</span>Торговать с жителями</button>
+                <button class="answer-btn" onclick="selectAnswer(7, 'alex')"><span class="answer-icon">🗺️</span>Сохраню для особых случаев</button>
+                <button class="answer-btn" onclick="selectAnswer(7, 'wither')"><span class="answer-icon">💀</span>Сделаю алмазный меч для Визера</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question8">
+            <div class="question-card">
+                <div class="question-number">QUERY 08 // BOSS PROTOCOL</div>
+                <div class="question"><span class="emoji">🐉</span>Твоё отношение к Эндер-дракону?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(8, 'steve')"><span class="answer-icon">⚔️</span>Вызову и побежу в честном бою</button>
+                <button class="answer-btn" onclick="selectAnswer(8, 'alex')"><span class="answer-icon">🧠</span>Изучу все механики и подготовлюсь</button>
+                <button class="answer-btn" onclick="selectAnswer(8, 'enderman')"><span class="answer-icon">🌌</span>Он мой повелитель!</button>
+                <button class="answer-btn" onclick="selectAnswer(8, 'wither')"><span class="answer-icon">💀</span>Слишком слабый, мне нужен Визер</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question9">
+            <div class="question-card">
+                <div class="question-number">QUERY 09 // ARCHITECTURE</div>
+                <div class="question"><span class="emoji">🏰</span>Как выглядит твоё идеальное строение?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(9, 'steve')"><span class="answer-icon">🏠</span>Уютный дом с фермой</button>
+                <button class="answer-btn" onclick="selectAnswer(9, 'alex')"><span class="answer-icon">🗼</span>Высокая башня с обзором</button>
+                <button class="answer-btn" onclick="selectAnswer(9, 'villager')"><span class="answer-icon">🏘️</span>Целая деревня с магазинами</button>
+                <button class="answer-btn" onclick="selectAnswer(9, 'wither')"><span class="answer-icon">🏰</span>Тёмная крепость в Незере</button>
+            </div>
+        </div>
+
+        <div class="question-container" id="question10">
+            <div class="question-card">
+                <div class="question-number">QUERY 10 // CORE VALUE</div>
+                <div class="question"><span class="emoji">⭐</span>Что для тебя самое важное в Minecraft?</div>
+            </div>
+            <div class="answers">
+                <button class="answer-btn" onclick="selectAnswer(10, 'steve')"><span class="answer-icon">🛡️</span>Выживание и защита</button>
+                <button class="answer-btn" onclick="selectAnswer(10, 'alex')"><span class="answer-icon">🗺️</span>Исследование новых мест</button>
+                <button class="answer-btn" onclick="selectAnswer(10, 'villager')"><span class="answer-icon">🤝</span>Торговля и общение</button>
+                <button class="answer-btn" onclick="selectAnswer(10, 'creeper')"><span class="answer-icon">💥</span>Разрушение и хаос</button>
+            </div>
+        </div>
+
+        <!-- Результат -->
+        <div class="result-container" id="resultScreen">
+            <div class="result-card">
+                <div class="result-title">⚡ АНАЛИЗ ЗАВЕРШЁН ⚡</div>
+                <div class="result-character" id="resultEmoji"></div>
+                <div class="result-name" id="resultName"></div>
+                <div class="result-description" id="resultDescription"></div>
+                <button class="restart-btn" onclick="restartQuiz()">↻ ПОВТОРИТЬ СКАНИРОВАНИЕ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Анимированный фон - частицы
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 0.5;
+                this.color = ['#00f0ff', '#ff00e5', '#b537f2', '#39ff14'][Math.floor(Math.random() * 4)];
+                this.alpha = Math.random() * 0.5 + 0.2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Создаём частицы
+        for (let i = 0; i < 80; i++) {
+            particles.push(new Particle());
+        }
+
+        function connectParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 120) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = particles[i].color;
+                        ctx.globalAlpha = (1 - distance / 120) * 0.2;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            connectParticles();
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Логика квиза
+        let currentQuestion = 0;
+        let answers = {};
+        const totalQuestions = 10;
+
+        const characters = {
+            steve: {
+                emoji: '👨',
+                name: 'СТИВ',
+                description: 'Ты настоящий выживальщик! Как Стив, ты надёжный, практичный и всегда готов к любым испытаниям. Ты строишь крепкий дом, создаёшь лучшее снаряжение и никогда не сдаёшься. Твоя сила - в упорстве и трудолюбии.'
+            },
+            alex: {
+                emoji: '👩',
+                name: 'АЛЕКС',
+                description: 'Ты исследователь и авантюрист! Как Алекс, ты любишь открывать новые земли, разгадывать тайны и отправляться в опасные приключения. Твоя любознательность и смелость делают тебя настоящим героем.'
+            },
+            creeper: {
+                emoji: '💚',
+                name: 'КРИПЕР',
+                description: 'Ты хаотичный и непредсказуемый! Как Крипер, ты любишь сюрпризы и не боишься разрушать стены (буквально!). Под твоим спокойствием скрывается взрывная энергия.'
+            },
+            enderman: {
+                emoji: '🟣',
+                name: 'ЭНДЕРМЕН',
+                description: 'Ты загадочный и мистический! Как Эндермен, ты тянешься к неизведанному и любишь телепортироваться между мирами. Ты ценишь тишину и не любишь, когда на тебя смотрят в упор.'
+            },
+            villager: {
+                emoji: '👨‍🌾',
+                name: 'ЖИТЕЛЬ ДЕРЕВНИ',
+                description: 'Ты торговец и дипломат! Как Житель, ты ценишь общение, обмен и взаимовыгодные сделки. Ты умеешь находить подход к любому и всегда знаешь, где достать лучшие товары.'
+            },
+            skeleton: {
+                emoji: '💀',
+                name: 'СКЕЛЕТ',
+                description: 'Ты меткий стрелок и тактик! Как Скелет, ты предпочитаешь действовать издалека, точно рассчитывая каждый шаг. Твоя точность и выдержка впечатляют.'
+            },
+            zombie: {
+                emoji: '🧟',
+                name: 'ЗОМБИ',
+                description: 'Ты настойчивый и упорный! Как Зомби, ты никогда не останавливаешься на пути к цели. Даже если всё идёт не по плану, ты продолжаешь двигаться вперёд.'
+            },
+            wither: {
+                emoji: '🖤',
+                name: 'ВИЗЕР',
+                description: 'Ты могущественный и амбициозный! Как Визер, ты стремишься к абсолютной власти и не боишься сложных задач. Ты готов бросить вызов самому дракону.'
+            }
+        };
+
+        function startQuiz() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('progressBar').style.display = 'block';
+            document.getElementById('question1').classList.add('active');
+            updateProgress();
+        }
+
+        function selectAnswer(questionNum, answer) {
+            answers[questionNum] = answer;
+            
+            document.getElementById(`question${questionNum}`).classList.remove('active');
+            
+            if (questionNum < totalQuestions) {
+                currentQuestion = questionNum + 1;
+                document.getElementById(`question${currentQuestion}`).classList.add('active');
+                updateProgress();
+            } else {
+                showResult();
+            }
+        }
+
+        function updateProgress() {
+            const progress = (currentQuestion / totalQuestions) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            const num = String(currentQuestion).padStart(2, '0');
+            document.getElementById('progressText').textContent = `${num} / 10`;
+        }
+
+        function showResult() {
+            const counts = {};
+            Object.values(answers).forEach(answer => {
+                counts[answer] = (counts[answer] || 0) + 1;
+            });
+
+            let maxCount = 0;
+            let resultCharacter = 'steve';
+            for (let char in counts) {
+                if (counts[char] > maxCount) {
+                    maxCount = counts[char];
+                    resultCharacter = char;
+                }
+            }
+
+            document.getElementById('progressBar').style.display = 'none';
+            document.getElementById('resultScreen').classList.add('active');
+            document.getElementById('resultEmoji').textContent = characters[resultCharacter].emoji;
+            document.getElementById('resultName').textContent = characters[resultCharacter].name;
+            document.getElementById('resultDescription').textContent = characters[resultCharacter].description;
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            answers = {};
+            
+            document.getElementById('resultScreen').classList.remove('active');
+            document.getElementById('startScreen').style.display = 'block';
+            document.getElementById('progressBar').style.display = 'none';
+            
+            for (let i = 1; i <= totalQuestions; i++) {
+                document.getElementById(`question${i}`).classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
